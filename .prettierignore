@@ -1,0 +1,6 @@
+dist
+coverage
+playwright-report
+public/catalog
+package-lock.json
+
