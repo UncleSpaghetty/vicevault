@@ -2,7 +2,7 @@ import { useAppData } from '../../app/AppDataProvider';
 import { Icon } from '../ui/Icon';
 
 export function ToastRegion() {
-  const { toasts, dismissToast } = useAppData();
+  const { toasts, dismissToast, t } = useAppData();
   return (
     <div className="toast-region" aria-live="polite" aria-atomic="false">
       {toasts.map((toast) => (
@@ -21,7 +21,7 @@ export function ToastRegion() {
           <button
             type="button"
             onClick={() => dismissToast(toast.id)}
-            aria-label="Dismiss notification"
+            aria-label={t('dismissNotification')}
           >
             <Icon name="x" />
           </button>

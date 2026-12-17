@@ -19,6 +19,8 @@ export function VehicleImage({
   fallbackName,
   fallbackCategory,
   customImage,
+  unavailableText = 'image unavailable',
+  previewUnavailableText = 'Preview unavailable',
   eager = false,
   className = '',
 }: {
@@ -26,6 +28,8 @@ export function VehicleImage({
   fallbackName?: string;
   fallbackCategory?: string;
   customImage?: CustomImage;
+  unavailableText?: string;
+  previewUnavailableText?: string;
   eager?: boolean;
   className?: string;
 }) {
@@ -59,10 +63,10 @@ export function VehicleImage({
         <div
           className="vehicle-image__fallback"
           role="img"
-          aria-label={`${name} image unavailable`}
+          aria-label={`${name} ${unavailableText}`}
         >
           <Icon name={categoryIcon(category)} />
-          <span>Preview unavailable</span>
+          <span>{previewUnavailableText}</span>
         </div>
       )}
     </div>

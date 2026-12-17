@@ -10,15 +10,9 @@ import {
 } from 'react';
 import { db, DEFAULT_SETTINGS } from '../db/database';
 import { translations, type TranslationKey } from '../i18n/translations';
-import {
-  createBackup,
-  downloadBackup,
-  importBackup as importBackupData,
-  type BackupPayload,
-} from '../lib/backup';
+import type { BackupPayload } from '../lib/backup';
 import { loadCatalog } from '../lib/catalog';
 import { isGarageFull } from '../lib/filters';
-import { garageSchema, ownedVehicleSchema } from '../schemas';
 import type {
   CatalogManifest,
   CoverageReport,
@@ -172,6 +166,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const addOwnedVehicle = useCallback(
     async (vehicle: Vehicle, input: OwnedVehicleInput) => {
+      const { ownedVehicleSchema } = await import('../schemas');
       await assertGarageAvailable(input.garageId);
       const now = new Date().toISOString();
       const record = ownedVehicleSchema.parse({
@@ -200,6 +195,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
 
   const updateOwnedVehicle = useCallback(
     async (id: string, updates: Partial<OwnedVehicleInput>) => {
+      const { ownedVehicleSchema } = await import('../schemas');
       const existing = await db.ownedVehicles.get(id);
       if (!existing) throw new Error('Owned vehicle not found.');
       if ('garageId' in updates) await assertGarageAvailable(updates.garageId, id);
@@ -226,6 +222,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const addGarage = useCallback(async (input: GarageInput) => {
+    const { garageSchema } = await import('../schemas');
     const now = new Date().toISOString();
     const garage = garageSchema.parse({
       id: crypto.randomUUID(),
@@ -240,6 +237,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateGarage = useCallback(async (id: string, input: GarageInput) => {
+    const { garageSchema } = await import('../schemas');
     const existing = await db.garages.get(id);
     if (!existing) throw new Error('Garage not found.');
     const occupied = await db.ownedVehicles.where('garageId').equals(id).count();
@@ -313,10 +311,12 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const exportBackup = useCallback(async () => {
+    const { createBackup, downloadBackup } = await import('../lib/backup');
     downloadBackup(await createBackup());
   }, []);
 
   const importBackup = useCallback(async (payload: BackupPayload, mode: ImportMode) => {
+    const { importBackup: importBackupData } = await import('../lib/backup');
     await importBackupData(payload, mode);
   }, []);
 

@@ -41,7 +41,7 @@ export default defineConfig({
             urlPattern: ({ url }) => url.pathname.startsWith('/catalog/'),
             handler: 'StaleWhileRevalidate',
             options: {
-              cacheName: 'vicevault-catalog-v1',
+              cacheName: 'vicevault-catalog-v2',
               expiration: { maxEntries: 8, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },
@@ -49,7 +49,7 @@ export default defineConfig({
             urlPattern: ({ request }) => request.destination === 'image',
             handler: 'CacheFirst',
             options: {
-              cacheName: 'vicevault-images-v1',
+              cacheName: 'vicevault-images-v2',
               expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 30 },
               cacheableResponse: { statuses: [0, 200] },
             },

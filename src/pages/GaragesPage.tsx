@@ -34,7 +34,7 @@ export function GaragesPage() {
         title={t('garages')}
         back
         actions={
-          <Button icon="plus" onClick={() => setFormOpen(true)}>
+          <Button icon="plus" aria-label={t('createGarage')} onClick={() => setFormOpen(true)}>
             {t('createGarage')}
           </Button>
         }
@@ -87,7 +87,7 @@ export function GaragesPage() {
         <EmptyState
           icon="warehouse"
           title={t('garages')}
-          body="Create a garage to group vehicles by in-game location."
+          body={t('createGarageHelp')}
           action={
             <Button icon="plus" onClick={() => setFormOpen(true)}>
               {t('createGarage')}

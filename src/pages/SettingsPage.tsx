@@ -99,7 +99,7 @@ export function SettingsPage() {
           </span>
           <div>
             <h2>{t('preferences')}</h2>
-            <p>Make ViceVault fit the way you browse.</p>
+            <p>{t('preferencesHelp')}</p>
           </div>
         </div>
         <div className="settings-card">
@@ -177,7 +177,7 @@ export function SettingsPage() {
           </span>
           <div>
             <h2>{t('garages')}</h2>
-            <p>Create locations and track their capacity.</p>
+            <p>{t('garagesHelp')}</p>
           </div>
         </div>
         <Link className="settings-link" to="/garages">
@@ -196,7 +196,7 @@ export function SettingsPage() {
           </span>
           <div>
             <h2>{t('catalogInfo')}</h2>
-            <p>Static build-time data. No provider requests are made by this app.</p>
+            <p>{t('staticCatalogHelp')}</p>
           </div>
         </div>
         <dl className="stats-card">
@@ -219,7 +219,7 @@ export function SettingsPage() {
             <dd>{manifest?.sourceUpdatedAt ?? '—'}</dd>
           </div>
           <div>
-            <dt>Game build</dt>
+            <dt>{t('gameBuild')}</dt>
             <dd>{manifest?.gameBuild ?? '—'}</dd>
           </div>
           <div>
@@ -282,11 +282,7 @@ export function SettingsPage() {
             </span>
             <div>
               <h2>{t('installApp')}</h2>
-              <p>
-                {isIos && !installPrompt
-                  ? t('iosInstall')
-                  : 'Install ViceVault for a faster, offline-first experience.'}
-              </p>
+              <p>{isIos && !installPrompt ? t('iosInstall') : t('installHelp')}</p>
             </div>
           </div>
           {installPrompt ? (
@@ -304,7 +300,7 @@ export function SettingsPage() {
           </span>
           <div>
             <h2>ViceVault</h2>
-            <p>Version 1.0.0</p>
+            <p>{t('appVersion')}</p>
           </div>
         </div>
         <Link className="settings-link" to="/about">
@@ -354,7 +350,7 @@ export function SettingsPage() {
             </p>
             <small>{new Date(preview.exportedAt).toLocaleString(settings.language)}</small>
             <fieldset>
-              <legend>Import mode</legend>
+              <legend>{t('importMode')}</legend>
               <label className="check-row">
                 <input
                   type="radio"

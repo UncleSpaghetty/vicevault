@@ -17,7 +17,11 @@ export function CatalogVehicleCard({ vehicle }: { vehicle: Vehicle }) {
         to={`/catalog/${encodeURIComponent(vehicle.id)}`}
         aria-label={`${t('viewDetails')}: ${vehicle.name}`}
       >
-        <VehicleImage vehicle={vehicle} />
+        <VehicleImage
+          vehicle={vehicle}
+          unavailableText={t('imageUnavailable')}
+          previewUnavailableText={t('previewUnavailable')}
+        />
         <div className="vehicle-card__body">
           <div className="vehicle-card__title-row">
             <h2>{vehicle.name}</h2>

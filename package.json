@@ -7,9 +7,9 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/sync-vehicles.mjs --if-missing && vite",
     "sync:vehicles": "node scripts/sync-vehicles.mjs",
-    "build": "npm run sync:vehicles && vite build",
+    "build": "node scripts/sync-vehicles.mjs --allow-snapshot-fallback && vite build",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings=0",
     "format": "prettier --write .",

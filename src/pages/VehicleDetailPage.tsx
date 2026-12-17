@@ -65,7 +65,12 @@ export function VehicleDetailPage() {
         }
       />
       <section className="vehicle-hero">
-        <VehicleImage vehicle={vehicle} eager />
+        <VehicleImage
+          vehicle={vehicle}
+          unavailableText={t('imageUnavailable')}
+          previewUnavailableText={t('previewUnavailable')}
+          eager
+        />
         {vehicle.imageCredit ? (
           <a
             href={vehicle.imageSourceUrl}
@@ -116,7 +121,7 @@ export function VehicleDetailPage() {
               </div>
             ))}
           </dl>
-          <p className="data-note">Gearbox limits and derived values are not measured top speed.</p>
+          <p className="data-note">{t('gearboxNote')}</p>
         </section>
       ) : null}
       <section className="detail-card detail-source">
@@ -126,7 +131,7 @@ export function VehicleDetailPage() {
         </div>
         <a href={vehicle.sourceUrl} target="_blank" rel="noreferrer">
           <Icon name="arrow-square-out" />
-          Open source
+          {t('openSource')}
         </a>
       </section>
       <div className="sticky-cta">

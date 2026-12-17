@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeCatalog } from '../../scripts/sync-vehicles.mjs';
+import { imageOutputName, normalizeCatalog } from '../../scripts/sync-vehicles.mjs';
+
+describe('catalog asset naming', () => {
+  it('uses stable content-versioned image paths', () => {
+    const first = new Uint8Array([1, 2, 3]);
+    const updated = new Uint8Array([1, 2, 4]);
+    expect(imageOutputName('My Vehicle', first)).toBe(imageOutputName('My Vehicle', first));
+    expect(imageOutputName('My Vehicle', first)).not.toBe(imageOutputName('My Vehicle', updated));
+    expect(imageOutputName('My Vehicle', first)).toMatch(/^my-vehicle-[a-f0-9]{12}\.webp$/);
+  });
+});
 
 describe('catalog normalization', () => {
   it('uses stable provider ids, preserves variants and fills exact Kerosene model gaps', () => {

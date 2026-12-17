@@ -76,4 +76,26 @@ describe('backup validation and import', () => {
     expect(await db.ownedVehicles.count()).toBe(2);
     expect(await db.garages.count()).toBe(2);
   });
+
+  it('round-trips WebKit-safe custom image bytes', async () => {
+    const imageId = crypto.randomUUID();
+    await db.ownedVehicles.add({ ...owned, customImageId: imageId });
+    await db.customImages.add({
+      id: imageId,
+      blob: new Uint8Array([137, 80, 78, 71]).buffer,
+      mimeType: 'image/png',
+      size: 4,
+      createdAt: '2026-01-01T00:00:00.000Z',
+    });
+    const backup = await createBackup();
+    expect(backup.customImages[0]?.dataUrl).toMatch(/^data:image\/png;base64,/);
+    await db.transaction('rw', db.ownedVehicles, db.customImages, async () => {
+      await db.ownedVehicles.clear();
+      await db.customImages.clear();
+    });
+    await importBackup(backup, 'replace');
+    const restored = await db.customImages.get(imageId);
+    expect((restored?.blob as ArrayBuffer).byteLength).toBe(4);
+    expect(restored?.size).toBe(4);
+  });
 });

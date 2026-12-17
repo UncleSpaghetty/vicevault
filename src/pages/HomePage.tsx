@@ -77,7 +77,7 @@ export function HomePage() {
             <Link className="icon-button" to="/garages" aria-label={t('garages')}>
               <Icon name="warehouse" />
             </Link>
-            <div className="view-toggle" aria-label="Collection view">
+            <div className="view-toggle" aria-label={t('collectionViewLabel')}>
               <button
                 type="button"
                 className={settings.collectionViewMode === 'list' ? 'is-active' : ''}

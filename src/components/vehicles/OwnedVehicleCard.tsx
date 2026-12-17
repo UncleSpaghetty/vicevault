@@ -43,6 +43,8 @@ export function OwnedVehicleCard({
           fallbackName={owned.vehicleSnapshot.name}
           fallbackCategory={owned.vehicleSnapshot.category}
           customImage={customImage}
+          unavailableText={t('imageUnavailable')}
+          previewUnavailableText={t('previewUnavailable')}
         />
         <div className="vehicle-card__body">
           <div className="vehicle-card__title-row">

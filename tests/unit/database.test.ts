@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import Dexie from 'dexie';
 import { ViceVaultDatabase } from '../../src/db/database';
 import type { Garage, OwnedVehicle } from '../../src/types/models';
 
@@ -57,5 +58,35 @@ describe('IndexedDB persistence and relations', () => {
     expect(await testDb.garages.count()).toBe(0);
     expect(await testDb.ownedVehicles.count()).toBe(1);
     expect((await testDb.ownedVehicles.get(owned.id))?.garageId).toBeUndefined();
+  });
+
+  it('migrates v1 owned vehicles with an identifying snapshot', async () => {
+    const name = `ViceVault-migration-${crypto.randomUUID()}`;
+    const legacy = new Dexie(name);
+    legacy.version(1).stores({
+      ownedVehicles: 'id, vehicleId, character, garageId, favorite, createdAt, updatedAt',
+      garages: 'id, name, createdAt, updatedAt',
+      customImages: 'id, createdAt',
+      settings: 'id',
+    });
+    await legacy.open();
+    const id = crypto.randomUUID();
+    await legacy.table('ownedVehicles').add({
+      id,
+      vehicleId: 'retired-provider-id',
+      character: 'jason',
+      favorite: false,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    legacy.close();
+
+    const migrated = new ViceVaultDatabase(name);
+    await migrated.open();
+    expect((await migrated.ownedVehicles.get(id))?.vehicleSnapshot).toEqual({
+      name: 'Unavailable vehicle',
+      category: 'Unknown',
+    });
+    await migrated.delete();
   });
 });

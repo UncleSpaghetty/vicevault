@@ -22,7 +22,7 @@ export function AppShell() {
     <div className="app-shell">
       <aside className="desktop-sidebar">
         <Link to="/" className="brand brand--sidebar" aria-label="ViceVault home">
-          <img src="/pwa-192.png" width="44" height="44" alt="" />
+          <img src="/pwa-192.png" width="44" height="44" alt="" loading="lazy" decoding="async" />
           <span>
             VICE<strong>VAULT</strong>
           </span>
@@ -49,7 +49,7 @@ export function AppShell() {
         </div>
         <p className="desktop-sidebar__privacy">
           <Icon name="lock-key" />
-          Stored only on this device
+          {t('storedOnly')}
         </p>
       </aside>
 

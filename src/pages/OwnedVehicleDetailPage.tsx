@@ -116,6 +116,8 @@ export function OwnedVehicleDetailPage() {
           fallbackName={owned.vehicleSnapshot.name}
           fallbackCategory={owned.vehicleSnapshot.category}
           customImage={customImage}
+          unavailableText={t('imageUnavailable')}
+          previewUnavailableText={t('previewUnavailable')}
           eager
         />
         <div className="vehicle-hero__identity">

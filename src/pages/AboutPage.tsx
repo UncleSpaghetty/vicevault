@@ -13,21 +13,21 @@ export function AboutPage() {
           <p className="eyebrow">
             VICE<strong>VAULT</strong>
           </p>
-          <h1>Your collection. Your device.</h1>
+          <h1>{t('aboutHeroTitle')}</h1>
           <p>{t('appDescription')}</p>
         </div>
       </section>
       <section className="detail-card">
         <h2>
           <Icon name="lock-key" />
-          Privacy by design
+          {t('privacyByDesign')}
         </h2>
         <p>{t('localPrivacy')}</p>
       </section>
       <section className="detail-card">
         <h2>
           <Icon name="database" />
-          Data and image credits
+          {t('dataAndImageCredits')}
         </h2>
         <p>{t('dataCredits')}</p>
         <ul className="credit-list">
@@ -37,12 +37,12 @@ export function AboutPage() {
               target="_blank"
               rel="noreferrer"
             >
-              LeonidaPedia data catalog <Icon name="arrow-square-out" />
+              {t('leonidaDataCatalog')} <Icon name="arrow-square-out" />
             </a>
           </li>
           <li>
             <a href="https://leonidapedia.wiki/downloads/images" target="_blank" rel="noreferrer">
-              LeonidaPedia vehicle picture pack <Icon name="arrow-square-out" />
+              {t('leonidaPicturePack')} <Icon name="arrow-square-out" />
             </a>
           </li>
           <li>
@@ -51,28 +51,24 @@ export function AboutPage() {
               target="_blank"
               rel="noreferrer"
             >
-              Kerosene model database <Icon name="arrow-square-out" />
+              {t('keroseneDatabase')} <Icon name="arrow-square-out" />
             </a>
           </li>
-          <li>Phosphor Icons, MIT License</li>
+          <li>{t('iconCredit')}</li>
         </ul>
-        <p className="data-note">Catalog snapshot: {manifest?.version ?? 'unavailable'}</p>
+        <p className="data-note">
+          {t('catalogSnapshot', { version: manifest?.version ?? t('unavailable') })}
+        </p>
       </section>
       <section className="detail-card disclaimer-card">
         <h2>
           <Icon name="scales" />
-          Independent fan project
+          {t('independentFanProject')}
         </h2>
         <p>{t('disclaimer')}</p>
-        <p>
-          Grand Theft Auto and related names, artwork and vehicle media are trademarks or copyright
-          of their respective owners. Media is presented for identification and fan-site reference
-          under the source’s published usage guidance.
-        </p>
+        <p>{t('rightsNotice')}</p>
       </section>
-      <footer className="about-footer">
-        ViceVault 1.0.0 · No tracking · No cloud sync · No account
-      </footer>
+      <footer className="about-footer">{t('aboutFooter')}</footer>
     </main>
   );
 }

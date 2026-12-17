@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { unzipSync } from 'fflate';
@@ -7,12 +7,6 @@ import { z } from 'zod';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const publicCatalogDir = join(root, 'public', 'catalog');
-const outputPaths = {
-  vehicles: join(publicCatalogDir, 'vehicles.json'),
-  manifest: join(publicCatalogDir, 'manifest.json'),
-  coverage: join(publicCatalogDir, 'coverage-report.json'),
-  images: join(publicCatalogDir, 'images'),
-};
 const LEONIDAPEDIA_MANIFEST = 'https://leonidapedia.wiki/downloads/index.json';
 const KEROSENE_PAGE = 'https://kerosene.gg/research/database/vehicles/';
 
@@ -106,6 +100,10 @@ function assertPathWithin(parent, target) {
 
 function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
+}
+
+export function imageOutputName(key, bytes) {
+  return `${slugify(key)}-${sha256(bytes).slice(0, 12)}.webp`;
 }
 
 function slugify(value) {
@@ -431,16 +429,16 @@ export function normalizeCatalog({ primaryRows, handlingRows, keroseneRows, pict
   };
 }
 
-async function atomicJsonWrite(path, value) {
-  assertPathWithin(publicCatalogDir, path);
+async function atomicJsonWrite(catalogDir, path, value) {
+  assertPathWithin(catalogDir, path);
   const temporary = `${path}.${process.pid}.tmp`;
   await writeFile(temporary, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
   await rename(temporary, path);
 }
 
-async function replaceImagesDirectory(stagedPath) {
-  const target = assertPathWithin(publicCatalogDir, outputPaths.images);
-  const backup = assertPathWithin(publicCatalogDir, `${target}.previous`);
+async function replaceCatalogDirectory(stagedPath) {
+  const target = assertPathWithin(join(root, 'public'), publicCatalogDir);
+  const backup = assertPathWithin(join(root, 'public'), `${target}.previous`);
   await rm(backup, { recursive: true, force: true });
   let movedOld = false;
   try {
@@ -451,35 +449,76 @@ async function replaceImagesDirectory(stagedPath) {
   }
   try {
     await rename(stagedPath, target);
-    await rm(backup, { recursive: true, force: true });
   } catch (error) {
-    if (movedOld) await rename(backup, target).catch(() => undefined);
+    if (movedOld) await rename(backup, target);
     throw error;
   }
+  if (movedOld) await rm(backup, { recursive: true, force: true });
 }
 
-async function validateExistingSnapshot() {
+async function validateSnapshot(catalogDir) {
   const [vehiclesRaw, manifestRaw, coverageRaw] = await Promise.all([
-    readFile(outputPaths.vehicles, 'utf8'),
-    readFile(outputPaths.manifest, 'utf8'),
-    readFile(outputPaths.coverage, 'utf8'),
+    readFile(join(catalogDir, 'vehicles.json'), 'utf8'),
+    readFile(join(catalogDir, 'manifest.json'), 'utf8'),
+    readFile(join(catalogDir, 'coverage-report.json'), 'utf8'),
   ]);
   const vehicles = normalizedCatalogSchema.parse(JSON.parse(vehiclesRaw));
   const manifest = JSON.parse(manifestRaw);
   const coverage = JSON.parse(coverageRaw);
-  if (manifest.count !== vehicles.length || coverage.baseModels.missing !== 0) {
-    throw new Error('Existing snapshot is incomplete or internally inconsistent.');
+  if (
+    typeof manifest.version !== 'string' ||
+    typeof manifest.provider !== 'string' ||
+    manifest.count !== vehicles.length ||
+    typeof coverage.generatedAt !== 'string' ||
+    typeof coverage.gameBuild !== 'string' ||
+    coverage.totalCatalogRecords !== vehicles.length ||
+    coverage.baseModels?.missing !== 0 ||
+    ![
+      coverage.schemaVersion,
+      coverage.primary?.records,
+      coverage.primary?.variants,
+      coverage.baseModels?.reference,
+      coverage.baseModels?.matched,
+      coverage.baseModels?.added,
+      coverage.versions?.reference,
+      coverage.versions?.added,
+      coverage.images?.available,
+      coverage.images?.associatedVehicles,
+      coverage.images?.vehiclesMissing,
+    ].every(Number.isFinite)
+  ) {
+    throw new Error('Catalog snapshot is incomplete or internally inconsistent.');
+  }
+  const imageNames = new Set(await readdir(join(catalogDir, 'images')));
+  for (const vehicle of vehicles) {
+    if (!vehicle.image) continue;
+    const prefix = '/catalog/images/';
+    if (!vehicle.image.startsWith(prefix) || vehicle.image.slice(prefix.length).includes('/')) {
+      throw new Error(`Snapshot contains an invalid image path: ${vehicle.image}.`);
+    }
+    if (!imageNames.has(vehicle.image.slice(prefix.length))) {
+      throw new Error(`Snapshot image is missing: ${vehicle.image}.`);
+    }
   }
   return { vehicles, manifest };
 }
 
 export async function syncVehicles() {
-  const allowFallback = process.env.VEHICLE_ALLOW_SNAPSHOT_FALLBACK === 'true';
-  const stagedImages = assertPathWithin(
-    publicCatalogDir,
-    join(publicCatalogDir, `.images-${process.pid}`),
+  const allowFallback =
+    process.argv.includes('--allow-snapshot-fallback') ||
+    process.env.VEHICLE_ALLOW_SNAPSHOT_FALLBACK === 'true';
+  const stageDir = assertPathWithin(
+    join(root, 'public'),
+    join(root, 'public', `.catalog-${process.pid}`),
   );
-  await mkdir(publicCatalogDir, { recursive: true });
+  const stagedImages = join(stageDir, 'images');
+  const stagedOutputPaths = {
+    vehicles: join(stageDir, 'vehicles.json'),
+    manifest: join(stageDir, 'manifest.json'),
+    coverage: join(stageDir, 'coverage-report.json'),
+  };
+  await mkdir(join(root, 'public'), { recursive: true });
+  await rm(stageDir, { recursive: true, force: true });
   try {
     console.log('[catalog] Fetching LeonidaPedia download manifest.');
     const manifestResponse = await fetchWithRetry(LEONIDAPEDIA_MANIFEST, {
@@ -530,7 +569,6 @@ export async function syncVehicles() {
       );
     }
 
-    await rm(stagedImages, { recursive: true, force: true });
     await mkdir(stagedImages, { recursive: true });
     const pictures = new Map();
     for (const row of pictureRows) {
@@ -540,7 +578,7 @@ export async function syncVehicles() {
       }
       const bytes = imagesArchive[file];
       if (!bytes) throw new Error(`pictures.csv references absent ZIP entry ${file}.`);
-      const outputName = `${slugify(key)}.webp`;
+      const outputName = imageOutputName(key, bytes);
       await writeFile(assertPathWithin(stagedImages, join(stagedImages, outputName)), bytes);
       pictures.set(key, { file, key, name, outputName });
     }
@@ -630,21 +668,33 @@ export async function syncVehicles() {
       imageCount: pictures.size,
     };
 
-    await replaceImagesDirectory(stagedImages);
     await Promise.all([
-      atomicJsonWrite(outputPaths.vehicles, vehicles),
-      atomicJsonWrite(outputPaths.manifest, manifest),
-      atomicJsonWrite(outputPaths.coverage, coverage),
+      atomicJsonWrite(stageDir, stagedOutputPaths.vehicles, vehicles),
+      atomicJsonWrite(stageDir, stagedOutputPaths.manifest, manifest),
+      atomicJsonWrite(stageDir, stagedOutputPaths.coverage, coverage),
     ]);
+    await validateSnapshot(stageDir);
+    await replaceCatalogDirectory(stageDir);
     console.log(
       `[catalog] ${vehicles.length} records; ${coverage.baseModels.reference}/${coverage.baseModels.reference} base models; ${coverage.images.associatedVehicles} previews.`,
     );
     return manifest;
   } catch (error) {
-    await rm(stagedImages, { recursive: true, force: true }).catch(() => undefined);
+    await rm(stageDir, { recursive: true, force: true });
+    if (process.argv.includes('--if-missing')) {
+      try {
+        const existing = await validateSnapshot(publicCatalogDir);
+        console.log(
+          `[catalog] Reusing validated local snapshot (${existing.vehicles.length} vehicles).`,
+        );
+        return existing.manifest;
+      } catch {
+        // Continue with the sync error below; there is no usable local snapshot.
+      }
+    }
     if (allowFallback) {
       try {
-        const existing = await validateExistingSnapshot();
+        const existing = await validateSnapshot(publicCatalogDir);
         console.warn(
           `[catalog] Sync failed; retaining explicitly allowed validated snapshot (${existing.vehicles.length} vehicles).`,
         );
@@ -661,7 +711,21 @@ export async function syncVehicles() {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
-  syncVehicles().catch((error) => {
+  const run = async () => {
+    if (process.argv.includes('--if-missing')) {
+      try {
+        const existing = await validateSnapshot(publicCatalogDir);
+        console.log(
+          `[catalog] Reusing validated local snapshot (${existing.vehicles.length} vehicles).`,
+        );
+        return;
+      } catch {
+        console.log('[catalog] No valid local snapshot found; initializing the catalog.');
+      }
+    }
+    await syncVehicles();
+  };
+  run().catch((error) => {
     console.error(`[catalog] ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 1;
   });
